@@ -1,0 +1,50 @@
+name: Feature
+description: One feature from a Whimsical book. Its work items, bugs and pilots are sub-issues.
+title: "<BOOK-F#> · <Feature name>"
+projects: ["scalepoynt/1"]
+body:
+  - type: markdown
+    attributes:
+      value: Title starts with the book id, e.g. `PLAT-F2 · Video inbox`. Set the project fields Kind = Feature, Task, Book ID.
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it is
+      description: In plain words, what we are building.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Acceptance points, one per line.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: input
+    id: book
+    attributes:
+      label: Book link
+      description: The feature folder in Whimsical.
+    validations:
+      required: true
+  - type: textarea
+    id: touches
+    attributes:
+      label: Screens, tables and API
+      description: Canvas boards, schema.table, API routes. Write "none yet" if not known.
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+  - type: input
+    id: release
+    attributes:
+      label: Target release
