@@ -1,0 +1,41 @@
+name: Bug
+description: Something broken. While its feature is in progress, add it as a sub-issue of that feature.
+title: "<What is broken>"
+projects: ["scalepoynt/1"]
+body:
+  - type: markdown
+    attributes:
+      value: Set Kind = Bug and Task. Cause and fix are filled in once known.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was expected
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: App, screen, environment (staging or production), version.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      value: "1. "
+  - type: textarea
+    id: who
+    attributes:
+      label: Who is affected
+  - type: textarea
+    id: cause
+    attributes:
+      label: Cause and fix
+      description: Filled in by the task once known.

@@ -1,0 +1,39 @@
+name: Work item
+description: One discrete unit of a feature (a screen, a flow, an API, a data change). Add it as a sub-issue of its feature.
+title: "<What, in a few words>"
+projects: ["scalepoynt/1"]
+body:
+  - type: markdown
+    attributes:
+      value: One entry is one thing you could describe to the team in a sentence. Never one per commit or PR. Set Kind = Work item and Task.
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What this unit delivers.
+    validations:
+      required: true
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: "The parent feature, e.g. #41 or scalepoynt/claude.app#41."
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where it writes
+      description: Repo and paths, canvas band, book page. For a fork, its name and brief.
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Designs, flows, related issues.
