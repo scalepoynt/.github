@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How we track work
+    url: https://github.com/orgs/scalepoynt/projects/1
+    about: The ScalePoynt Build project. Rules are in claude.data RULES.md, section TRACK.

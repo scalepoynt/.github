@@ -1,0 +1,44 @@
+name: Pilot
+description: Something tried for a set time and judged against a stated measure.
+title: "Pilot · <What we are testing>"
+projects: ["scalepoynt/1"]
+body:
+  - type: markdown
+    attributes:
+      value: Set Kind = Pilot and Task.
+  - type: textarea
+    id: what
+    attributes:
+      label: What we are testing, and why
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Who is in it
+    validations:
+      required: true
+  - type: input
+    id: length
+    attributes:
+      label: How long
+    validations:
+      required: true
+  - type: textarea
+    id: measure
+    attributes:
+      label: How we will judge it
+      description: The measure, and what counts as success.
+    validations:
+      required: true
+  - type: input
+    id: decide
+    attributes:
+      label: Decision date
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: Filled in at the decision date, with what we decided.
