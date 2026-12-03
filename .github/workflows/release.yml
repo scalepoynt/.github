@@ -1,0 +1,100 @@
+# Shared production release record for every ScalePoynt repo (claude.data TRACK-4). Each repo calls it from its own
+# .github/workflows/release.yml (10 lines, see README) on every push to main and on "Run workflow".
+#
+# On a merge into main it publishes a GitHub Release: tag from the repo's `tag_cmd`, notes = the release PR's text, then
+# what changed since the previous release: the repo's own `tools/release-notes.mjs <prev> <target>` if it has one (HQ
+# lists every app in the package), otherwise every feature PR merged since the previous release, with links.
+# "Run workflow" modes: create (a past release, at commit `target`), append (add a note to a release, e.g.
+# "Chrome Web Store: published <date>"), regenerate (rebuild a release's notes; notes added with append are kept).
+name: release
+on:
+  workflow_call:
+    inputs:
+      tag_cmd: { type: string, required: true, description: "Shell command printing the base tag for a new release" }
+      mode: { type: string, required: false, default: "" }
+      tag: { type: string, required: false, default: "" }
+      title: { type: string, required: false, default: "" }
+      notes: { type: string, required: false, default: "" }
+      target: { type: string, required: false, default: "" }
+      prev: { type: string, required: false, default: "" }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, fetch-tags: true }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          TAG_CMD: ${{ inputs.tag_cmd }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_TITLE: ${{ inputs.title }}
+          IN_NOTES: ${{ inputs.notes }}
+          IN_TARGET: ${{ inputs.target }}
+          IN_PREV: ${{ inputs.prev }}
+        run: |
+          set -euo pipefail
+          mode="${IN_MODE:-create}"; [ "$EVENT" = "workflow_dispatch" ] || mode=auto
+
+          # Previous release: the highest version tag already in this commit's history (version order, not dates, so a
+          # release recorded later by hand doesn't count as newer).
+          prev_of() { git tag --merged "$1^" --sort=-v:refname 2>/dev/null | head -1 || true; }
+          pr_of() { gh api "repos/$REPO/commits/$1/pulls" --jq '.[0] // empty' 2>/dev/null || true; }
+          # Feature PRs merged between two refs (release PRs from staging/main only carry these, so they're left out).
+          generic() {
+            [ -n "$1" ] || { echo "First release recorded here."; return; }
+            local any=""
+            echo "## What changed"; echo
+            while read -r n; do
+              [ -n "$n" ] || continue; any=1
+              gh api "repos/$REPO/pulls/$n" --jq '"- \(.title) ([#\(.number)](\(.html_url)))"' 2>/dev/null || echo "- #$n"
+            done < <(git log "$1..$2" --merges --format=%s | sed -nE 's#^Merge pull request \#([0-9]+) from [^/]+/(.+)$#\1 \2#p' | grep -vE ' (staging|main)$' | cut -d' ' -f1)
+            [ -n "$any" ] || echo "No pull requests between the two releases."
+            echo; echo "Full diff: https://github.com/$REPO/compare/$1...$2"
+          }
+          changes() { if [ -f tools/release-notes.mjs ]; then node tools/release-notes.mjs "$1" "$2"; else generic "$1" "$2"; fi; }
+          # The release PR's own text, without the generated-by footer.
+          pr_text() { [ -n "$1" ] && echo "$1" | jq -r '.body // ""' | grep -vE 'Generated with \[Claude Code\]|claude\.ai/code/session' | awk '{ l[NR]=$0 } END { n=NR; while (n>0 && (l[n] ~ /^[[:space:]]*(---)?[[:space:]]*$/)) n--; for (i=1;i<=n;i++) print l[i] }' || true; }
+          body() { # pr-json prev target
+            local t; t="$(pr_text "$1")"
+            [ -n "$t" ] && printf '%s\n\n' "$t"
+            changes "$2" "$3"
+            [ -n "$1" ] && printf '\nRelease PR: %s\n' "$(echo "$1" | jq -r .html_url)"
+            return 0
+          }
+
+          case "$mode" in
+            append)
+              old="$(gh release view "$IN_TAG" --json body --jq .body)"
+              gh release edit "$IN_TAG" --notes "$old"$'\n\n'"$IN_NOTES"
+              echo "note added to $IN_TAG" ;;
+            regenerate)
+              tag="$IN_TAG"; target="$(git rev-list -n1 "$tag")"; prev="${IN_PREV:-$(prev_of "$target")}"
+              kept="$(gh release view "$tag" --json body --jq .body | grep -E '^\*\*Chrome Web Store:\*\*' || true)"
+              notes="$(body "$(pr_of "$target")" "$prev" "$target")"
+              [ -n "$kept" ] && notes="$notes"$'\n\n'"$kept"
+              gh release edit "$tag" --notes "$notes"
+              echo "notes rebuilt for $tag (since ${prev:-the start})" ;;
+            create|auto)
+              target="$SHA"
+              if [ "$mode" = create ]; then
+                tag="$IN_TAG"; target="${IN_TARGET:-$SHA}"; target="$(git rev-parse "$target")"
+              else
+                base="$(eval "$TAG_CMD")"; tag="$base"; n=2
+                while gh release view "$tag" >/dev/null 2>&1; do tag="$base.$n"; n=$((n+1)); done
+              fi
+              if gh release view "$tag" >/dev/null 2>&1; then echo "release $tag exists"; exit 0; fi
+              prev="${IN_PREV:-$(prev_of "$target")}"
+              pr="$(pr_of "$target")"
+              title="${IN_TITLE:-$tag}"
+              [ "$mode" = auto ] && [ -n "$pr" ] && title="$tag · $(echo "$pr" | jq -r .title)"
+              notes="$(body "$pr" "$prev" "$target")"
+              [ -n "$IN_NOTES" ] && notes="$IN_NOTES"$'\n\n'"$notes"
+              gh release create "$tag" --target "$target" --title "$title" --notes "$notes"
+              echo "published $tag (since ${prev:-the start})" ;;
+            *) echo "unknown mode $mode"; exit 1 ;;
+          esac
